@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบห้องสมุดออนไลน์ E-Book Library</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #4c1d95;
+            --secondary: #2563eb;
+            --tertiary: #38bdf8;
+            --glass-bg: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --text-light: #ffffff;
+            --text-dark: #1e293b;
+            --font-main: 'Sarabun', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font-main);
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--primary), var(--secondary), var(--tertiary));
+            background-attachment: fixed;
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.5rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.25);
+        }
+
+        .glass-input {
+            width: 100%;
+            padding: 12px 20px;
+            margin: 8px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1rem;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .glass-input::placeholder { color: rgba(255, 255, 255, 0.6); }
+        .glass-input:focus { outline: none; background: rgba(255, 255, 255, 0.2); border-color: var(--tertiary); }
+        .glass-input option { background: var(--primary); color: #fff; }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 1rem;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary { background: linear-gradient(90deg, #3b82f6, #8b5cf6); color: white; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6); }
+        
+        .btn-outline { background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.3); color: white; }
+        .btn-outline:hover { background: white; color: var(--primary); }
+
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+
+        /* Main Container layout */
+        #app { flex: 1; display: flex; flex-direction: column; width: 100%; }
+
+        /* Login */
+        .login-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 450px;
+            padding: 40px;
+            text-align: center;
+        }
+        .login-logo i { font-size: 3.5rem; margin-bottom: 15px; color: var(--tertiary); }
+
+        /* Sidebar/Dashboard */
+        .dashboard-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: 300px;
+            padding: 25px;
+            margin: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .user-profile {
+            text-align: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .user-profile i { font-size: 3.5rem; color: var(--tertiary); margin-bottom: 10px; }
+        .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+        .nav-link {
+            padding: 12px 20px;
+            border-radius: 1rem;
+            color: white;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .nav-link:hover, .nav-link.active { background: rgba(255, 255, 255, 0.15); box-shadow: inset 0 0 10px rgba(255,255,255,0.1); }
+
+        .main-content { flex: 1; padding: 40px 40px 40px 20px; overflow-y: auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+
+        /* KPI */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .kpi-card { padding: 25px; display: flex; align-items: center; gap: 20px; }
+        .kpi-icon { font-size: 2.2rem; color: var(--tertiary); background: rgba(255,255,255,0.08); padding: 15px; border-radius: 1rem; }
+
+        /* Charts */
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px; margin-bottom: 30px; }
+        .chart-container { padding: 25px; height: 360px; display: flex; flex-direction: column; }
+
+        /* Book Layout */
+        .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 25px; }
+        .book-card { padding: 20px; text-align: center; display: flex; flex-direction: column; height: 100%; transition: all 0.3s ease; }
+        .book-card:hover { transform: translateY(-5px); box-shadow: 0 12px 24px rgba(0,0,0,0.3); }
+        .book-cover { width: 100%; height: 260px; object-fit: cover; border-radius: 1rem; margin-bottom: 15px; box-shadow: 0 8px 16px rgba(0,0,0,0.2); }
+        .book-actions { display: flex; gap: 8px; margin-top: auto; justify-content: center; }
+
+        /* Member Management Style */
+        .member-table-container { width: 100%; overflow-x: auto; }
+        .member-table { width: 100%; border-collapse: collapse; text-align: left; }
+        .member-table th { background: rgba(255,255,255,0.08); padding: 15px; font-weight: 600; color: var(--tertiary); border-bottom: 2px solid rgba(255,255,255,0.15); }
+        .member-table td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+        .status-active { background: #10b981; color: white; }
+        .status-pending { background: #f59e0b; color: white; }
+        .status-banned { background: #ef4444; color: white; }
+
+        /* Swal Customization (แก้ปัญหาหน้าต่างสีขาว) */
+        div.glass-swal {
+            background: rgba(15, 23, 42, 0.95) !important;
+            backdrop-filter: blur(16px) !important;
+            -webkit-backdrop-filter: blur(16px) !important;
+            border: 1px solid var(--glass-border) !important;
+            border-radius: 1.5rem !important;
+            color: white !important;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
+        }
+        .glass-swal .swal2-title,
+        .glass-swal .swal2-html-container {
+            color: white !important;
+        }
+        .glass-swal select.glass-input option {
+            background: #1e293b;
+            color: white;
+        }
+
+        /* Role Selection Styles (สำหรับหน้าล็อกอิน 3 ตัวเลือก) */
+        .role-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .role-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+            padding: 25px 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            text-align: center;
+        }
+        .role-card:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-5px);
+            border-color: var(--tertiary);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .role-card i {
+            font-size: 2.8rem;
+            margin-bottom: 15px;
+        }
+        .role-card.student i { color: #38bdf8; }
+        .role-card.teacher i { color: #10b981; }
+        .role-card.admin i { color: #f59e0b; }
+        .role-card h4 { margin: 0; font-size: 1rem; }
+
+        footer { text-align: center; padding: 25px; font-size: 0.9rem; background: rgba(0,0,0,0.3); backdrop-filter: blur(10px); border-top: 1px solid rgba(255,255,255,0.05); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+
+        /* Responsive Mobile First */
+        @media (max-width: 992px) {
+            .dashboard-layout { flex-direction: column; }
+            .sidebar { width: auto; margin: 15px; }
+            .main-content { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app"></div>
+
+    <footer>
+        © 2026 ผู้พัฒนา ครูมอส ณัชพล อินทร์คีรี - V.1 | Enterprise E-Book Library System
+    </footer>
+
+    <script>
+        // ==========================================
+        // SETTING API ENDPOINT
+        // ==========================================
+        // *** ใส่ URL หลังบ้านของ Google Web App ตรงนี้ ***
+        const API_URL = "https://script.google.com/macros/s/AKfycbyIRBwkWp8WupXNuMWDNPIVZ92_3MTvrkW3FTxIa3IPQKCFTar-KVeB2AmxoLdJMYnI/exec"; 
+
+        const state = {
+            user: JSON.parse(localStorage.getItem('user')) || null,
+            loginRole: null, // เพิ่ม State สำหรับจำค่าตัวเลือกตอน Login
+            currentView: 'dashboard',
+            books: [],
+            categories: [],
+            favorites: [],
+            searchQuery: '',
+            filterCategory: ''
+        };
+
+        const appDiv = document.getElementById('app');
+
+        function render() {
+            if (!state.user) {
+                renderLogin();
+            } else {
+                renderAppLayout();
+            }
+        }
+
+        // ==========================================
+        // LOGIN & REGISTRATION INTERFACES
+        // ==========================================
+        function renderLogin() {
+            if (!state.loginRole) {
+                // หน้าเลือกประเภทผู้ใช้งาน
+                appDiv.innerHTML = `
+                    <div class="login-container">
+                        <div class="glass-panel login-card" style="max-width: 600px;">
+                            <div class="login-logo">
+                                <i class="fa-solid fa-book-open"></i>
+                            </div>
+                            <h2 style="margin-bottom: 5px;">E-Book Library System</h2>
+                            <p style="margin-bottom: 25px; font-size: 0.9rem; color: #cbd5e1;">กรุณาเลือกประเภทผู้ใช้งานเพื่อเข้าสู่ระบบ</p>
+                            
+                            <div class="role-grid">
+                                <div class="role-card student" onclick="selectLoginRole('STUDENT')">
+                                    <i class="fa-solid fa-user-graduate"></i>
+                                    <h4>นักเรียน</h4>
+                                </div>
+                                <div class="role-card teacher" onclick="selectLoginRole('TEACHER')">
+                                    <i class="fa-solid fa-chalkboard-user"></i>
+                                    <h4>ครู / บุคลากร</h4>
+                                </div>
+                                <div class="role-card admin" onclick="selectLoginRole('ADMIN')">
+                                    <i class="fa-solid fa-user-shield"></i>
+                                    <h4>ผู้ดูแลระบบ</h4>
+                                </div>
+                            </div>
+                            
+                            <div style="margin-top: 25px; font-size: 0.95rem;">
+                                <p>ยังไม่มีบัญชีสมาชิก? <a href="#" onclick="showRegisterModal()" style="color: var(--tertiary); text-decoration: none; font-weight: 600;">สมัครสมาชิกออนไลน์</a></p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // หน้าฟอร์มล็อกอินตามประเภทที่เลือก
+                let roleName = '';
+                let roleIcon = '';
+                if(state.loginRole === 'STUDENT') { roleName = 'นักเรียน'; roleIcon = 'fa-user-graduate'; }
+                if(state.loginRole === 'TEACHER') { roleName = 'ครู / บุคลากร'; roleIcon = 'fa-chalkboard-user'; }
+                if(state.loginRole === 'ADMIN') { roleName = 'ผู้ดูแลระบบ (Admin)'; roleIcon = 'fa-user-shield'; }
+
+                appDiv.innerHTML = `
+                    <div class="login-container">
+                        <div class="glass-panel login-card" style="position: relative;">
+                            <button onclick="resetLoginRole()" class="btn btn-outline" style="position: absolute; top: 20px; left: 20px; padding: 8px 12px; border-radius: 50%;"><i class="fa-solid fa-arrow-left" style="margin:0;"></i></button>
+                            
+                            <div class="login-logo" style="margin-top: 15px;">
+                                <i class="fa-solid ${roleIcon}"></i>
+                            </div>
+                            <h2 style="margin-bottom: 5px;">เข้าสู่ระบบ ${roleName}</h2>
+                            <p style="margin-bottom: 25px; font-size: 0.9rem; color: #cbd5e1;">E-Book Library System</p>
+                            
+                            <form id="loginForm" onsubmit="handleLogin(event)">
+                                <input type="text" id="username" class="glass-input" placeholder="ชื่อผู้ใช้งาน (Username)" required>
+                                <input type="password" id="password" class="glass-input" placeholder="รหัสผ่าน (Password)" required>
+                                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 15px;">
+                                    <i class="fa-solid fa-right-to-bracket"></i> ยืนยันการเข้าสู่ระบบ
+                                </button>
+                            </form>
+                            
+                            <div style="margin-top: 20px; font-size: 0.8rem; opacity: 0.6;">
+                                ${state.loginRole === 'ADMIN' ? '<p>สิทธิ์ทดสอบสำหรับ Admin: admin | Krumoss99</p>' : '<p>ระบบลงทะเบียน E-Book ออนไลน์</p>'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function selectLoginRole(role) {
+            state.loginRole = role;
+            renderLogin();
+        }
+
+        function resetLoginRole() {
+            state.loginRole = null;
+            renderLogin();
+        }
+
+        function showRegisterModal() {
+            Swal.fire({
+                title: 'สมัครสมาชิก E-Book Library',
+                html: `
+                    <select id="regRole" class="glass-input" onchange="toggleRegFields()" style="margin-bottom:10px;">
+                        <option value="STUDENT">นักเรียน (STUDENT)</option>
+                        <option value="TEACHER">ครู/อาจารย์ (TEACHER)</option>
+                    </select>
+                    <input id="regName" class="glass-input" placeholder="ชื่อ-นามสกุลจริง" required>
+                    <input id="regUser" class="glass-input" placeholder="กำหนดชื่อผู้ใช้ (Username)" required>
+                    <input id="regPass" type="password" class="glass-input" placeholder="กำหนดรหัสผ่าน (Password)" required>
+                    <input id="regEmail" class="glass-input" placeholder="อีเมลที่สามารถติดต่อได้">
+                    <input id="regPhone" class="glass-input" placeholder="เบอร์โทรศัพท์">
+                    <input id="regPosition" class="glass-input" placeholder="ระดับชั้นเรียน (หรือตำแหน่งบุคลากร)">
+                `,
+                customClass: { popup: 'glass-swal' },
+                confirmButtonText: 'ยื่นคำขอสมัครสมาชิก',
+                showCancelButton: true,
+                cancelButtonText: 'ย้อนกลับ',
+                preConfirm: () => {
+                    const role = document.getElementById('regRole').value;
+                    const fullName = document.getElementById('regName').value;
+                    const username = document.getElementById('regUser').value;
+                    const password = document.getElementById('regPass').value;
+                    const email = document.getElementById('regEmail').value;
+                    const phone = document.getElementById('regPhone').value;
+                    const position = document.getElementById('regPosition').value;
+
+                    if (!fullName || !username || !password) {
+                        Swal.showValidationMessage('กรุณากรอกข้อมูลหลักให้ครบถ้วน');
+                        return false;
+                    }
+                    return { role, fullName, username, password, email, phone, position };
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    executeRegister(result.value);
+                }
+            });
+        }
+
+        function toggleRegFields() {
+            const role = document.getElementById('regRole').value;
+            const positionInput = document.getElementById('regPosition');
+            if(role === 'TEACHER') {
+                positionInput.placeholder = "ตำแหน่งทางการศึกษา / แผนกงาน";
+            } else {
+                positionInput.placeholder = "ระดับชั้นเรียน (เช่น ม.6/1)";
+            }
+        }
+
+        // ==========================================
+        // DYNAMIC MAIN PAGE LAYOUT
+        // ==========================================
+        function renderAppLayout() {
+            let menuItems = '';
+            
+            if (state.user.role === 'ADMIN') {
+                menuItems = `
+                    <a href="#" class="nav-link ${state.currentView === 'dashboard' ? 'active' : ''}" onclick="changeView('dashboard')"><i class="fa-solid fa-chart-line"></i> Dashboard สรุปผล</a>
+                    <a href="#" class="nav-link ${state.currentView === 'library' ? 'active' : ''}" onclick="changeView('library')"><i class="fa-solid fa-book-bookmark"></i> จัดการหนังสือ</a>
+                    <a href="#" class="nav-link ${state.currentView === 'members' ? 'active' : ''}" onclick="changeView('members')"><i class="fa-solid fa-users-gear"></i> อนุมัติสิทธิ์สมาชิก</a>
+                    <a href="#" class="nav-link ${state.currentView === 'categories' ? 'active' : ''}" onclick="changeView('categories')"><i class="fa-solid fa-layer-group"></i> จัดการหมวดหมู่</a>
+                `;
+            } else if (state.user.role === 'TEACHER') {
+                menuItems = `
+                    <a href="#" class="nav-link ${state.currentView === 'dashboard' ? 'active' : ''}" onclick="changeView('dashboard')"><i class="fa-solid fa-chart-line"></i> สถิติห้องสมุด</a>
+                    <a href="#" class="nav-link ${state.currentView === 'library' ? 'active' : ''}" onclick="changeView('library')"><i class="fa-solid fa-book-open"></i> เพิ่ม/แก้ไข E-Book</a>
+                    <a href="#" class="nav-link ${state.currentView === 'categories' ? 'active' : ''}" onclick="changeView('categories')"><i class="fa-solid fa-layer-group"></i> เพิ่มหมวดหมู่หนังสือ</a>
+                `;
+            } else if (state.user.role === 'STUDENT') {
+                menuItems = `
+                    <a href="#" class="nav-link ${state.currentView === 'library' ? 'active' : ''}" onclick="changeView('library')"><i class="fa-solid fa-magnifying-glass"></i> ค้นหาหนังสือออนไลน์</a>
+                    <a href="#" class="nav-link ${state.currentView === 'favorites' ? 'active' : ''}" onclick="changeView('favorites')"><i class="fa-solid fa-heart"></i> หนังสือเล่มโปรด</a>
+                `;
+                if(state.currentView === 'dashboard' || state.currentView === 'members') {
+                    state.currentView = 'library'; 
+                }
+            }
+
+            appDiv.innerHTML = `
+                <div class="dashboard-layout">
+                    <aside class="glass-panel sidebar">
+                        <div class="user-profile">
+                            <i class="fa-solid fa-circle-user animate__animated animate__fadeIn"></i>
+                            <h3 style="font-size: 1.1rem; word-break: break-all;">${state.user.fullName}</h3>
+                            <span class="status-badge" style="background:#8b5cf6; margin-top:10px; display:inline-block;">สิทธิ์: ${state.user.role}</span>
+                        </div>
+                        <nav class="nav-menu">
+                            ${menuItems}
+                            <div style="flex-grow:1;"></div>
+                            <a href="#" class="nav-link" onclick="handleLogout()" style="color:#ef4444;"><i class="fa-solid fa-power-off"></i> ออกจากระบบ</a>
+                        </nav>
+                    </aside>
+
+                    <main class="main-content">
+                        <div class="topbar">
+                            <h2>${getViewTitle()}</h2>
+                            <div id="quickSearchArea"></div>
+                        </div>
+                        <div id="viewContainer"></div>
+                    </main>
+                </div>
+            `;
+            
+            renderCurrentView();
+        }
+
+        function getViewTitle() {
+            switch(state.currentView) {
+                case 'dashboard': return 'Dashboard & Analytics';
+                case 'library': return 'คลังหนังสืออิเล็กทรอนิกส์';
+                case 'members': return 'ระบบยืนยันสิทธิ์ผู้ใช้งาน';
+                case 'categories': return 'จัดการหมวดหมู่หนังสือ';
+                case 'favorites': return 'รายการหนังสือโปรดของคุณ';
+                default: return 'ศูนย์จัดการระบบ';
+            }
+        }
+
+        function changeView(view) {
+            state.currentView = view;
+            renderAppLayout();
+        }
+
+        function renderCurrentView() {
+            const container = document.getElementById('viewContainer');
+            const searchArea = document.getElementById('quickSearchArea');
+            searchArea.innerHTML = '';
+
+            if (state.currentView === 'dashboard') {
+                renderDashboard(container);
+            } else if (state.currentView === 'library') {
+                renderLibrary(container, searchArea);
+            } else if (state.currentView === 'members') {
+                renderMembersView(container);
+            } else if (state.currentView === 'categories') {
+                renderCategoriesView(container);
+            } else if (state.currentView === 'favorites') {
+                renderFavoritesView(container);
+            }
+        }
+
+        // ==========================================
+        // 1. DASHBOARD COMPONENT
+        // ==========================================
+        async function renderDashboard(container) {
+            container.innerHTML = `<div style="text-align:center; padding:50px;"><i class="fa-solid fa-spinner fa-spin fa-3x"></i><p>กำลังดึงสถิติความปลอดภัยของระบบ...</p></div>`;
+            const res = await callAPI('getDashboardData', { role: state.user.role, userId: state.user.id });
+            
+            if (res && res.status === 'success') {
+                const s = res.data.stats;
+                container.innerHTML = `
+                    <div class="kpi-grid">
+                        <div class="glass-panel kpi-card">
+                            <i class="fa-solid fa-book kpi-icon"></i>
+                            <div><h3>${s.totalBooks} เล่ม</h3><p>หนังสือทั้งหมด</p></div>
+                        </div>
+                        <div class="glass-panel kpi-card">
+                            <i class="fa-solid fa-users kpi-icon"></i>
+                            <div><h3>${s.totalMembers} คน</h3><p>ผู้ใช้งานระบบ</p></div>
+                        </div>
+                        <div class="glass-panel kpi-card">
+                            <i class="fa-solid fa-graduation-cap kpi-icon"></i>
+                            <div><h3>${s.totalStudents} คน</h3><p>นักเรียนที่ได้รับการอนุมัติ</p></div>
+                        </div>
+                        <div class="glass-panel kpi-card">
+                            <i class="fa-solid fa-chalkboard-user kpi-icon"></i>
+                            <div><h3>${s.totalTeachers} คน</h3><p>จำนวนอาจารย์</p></div>
+                        </div>
+                    </div>
+
+                    <div class="charts-grid">
+                        <div class="glass-panel chart-container">
+                            <h3 style="margin-bottom:15px;">แนวโน้มการใช้งาน รายสัปดาห์</h3>
+                            <canvas id="readsChart"></canvas>
+                        </div>
+                        <div class="glass-panel chart-container">
+                            <h3 style="margin-bottom:15px;">สัดส่วนผู้เข้ารับสิทธิ์จำแนกตามประเภท</h3>
+                            <canvas id="ratioChart"></canvas>
+                        </div>
+                    </div>
+                `;
+                
+                // Draw Charts
+                const ctxReads = document.getElementById('readsChart').getContext('2d');
+                new Chart(ctxReads, {
+                    type: 'line',
+                    data: {
+                        labels: res.data.chartData.labels,
+                        datasets: [
+                            { label: 'สถิติการเปิดอ่าน', data: res.data.chartData.reads, borderColor: '#38bdf8', fill: true, backgroundColor: 'rgba(56, 189, 248, 0.1)' },
+                            { label: 'ดาวน์โหลดไฟล์ PDF', data: res.data.chartData.downloads, borderColor: '#fbbf24', fill: false }
+                        ]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: 'white' } } } }
+                });
+
+                const ctxRatio = document.getElementById('ratioChart').getContext('2d');
+                new Chart(ctxRatio, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['นักเรียน', 'ครู/บุคลากร'],
+                        datasets: [{
+                            data: [s.totalStudents, s.totalTeachers],
+                            backgroundColor: ['#2563eb', '#10b981'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: 'white' } } } }
+                });
+            }
+        }
+
+        // ==========================================
+        // 2. BOOK LIBRARY COMPONENT (COMPLETE CRUD & FILTERS)
+        // ==========================================
+        async function renderLibrary(container, searchArea) {
+            container.innerHTML = `<div style="text-align:center; padding:50px;"><i class="fa-solid fa-spinner fa-spin fa-3x"></i><p>กำลังค้นหาข้อมูลและสารบัญหนังสือ...</p></div>`;
+            
+            searchArea.innerHTML = `
+                <div style="display:flex; gap:10px;">
+                    <input type="text" id="libSearch" class="glass-input" placeholder="ค้นหาชื่อหนังสือ / ISBN / ผู้แต่ง" value="${state.searchQuery}" onkeyup="filterBooks()" style="width:250px; margin:0;">
+                </div>
+            `;
+
+            const [booksRes, catsRes, favsRes] = await Promise.all([
+                callAPI('getBooks', {}),
+                callAPI('getCategories', {}),
+                callAPI('getFavorites', { memberId: state.user.id })
+            ]);
+
+            if (booksRes && booksRes.status === 'success') {
+                state.books = booksRes.data;
+                state.categories = catsRes ? catsRes.data : [];
+                state.favorites = favsRes ? favsRes.data : [];
+
+                renderBookList(container);
+            }
+        }
+
+        function renderBookList(container) {
+            const filtered = state.books.filter(b => {
+                const term = state.searchQuery.toLowerCase();
+                const matchesSearch = b.Title.toLowerCase().includes(term) || b.ISBN.toLowerCase().includes(term) || b.Author.toLowerCase().includes(term);
+                const matchesCat = state.filterCategory === '' || b.Category === state.filterCategory;
+                return matchesSearch && matchesCat;
+            });
+
+            let cardsHTML = '';
+            filtered.forEach(book => {
+                const cover = book.CoverURL || 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?q=80&w=400';
+                const isFav = state.favorites.includes(book.BookID);
+                const favIcon = isFav ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+                const favStyle = isFav ? 'color: #ef4444;' : 'color: white;';
+
+                let actionButtons = '';
+                if (state.user.role === 'STUDENT') {
+                    actionButtons = `
+                        <button class="btn btn-primary" onclick="readOnline('${book.BookID}', '${book.PDFURL}')" style="padding: 8px 16px; font-size:0.85rem;"><i class="fa-solid fa-book-open"></i> อ่าน E-Book</button>
+                        <button class="btn btn-outline" onclick="toggleFav('${book.BookID}')" style="padding: 8px 12px; font-size:0.85rem;"><i class="${favIcon}" style="${favStyle}"></i></button>
+                    `;
+                } else {
+                    // Admin & Teacher
+                    const canEdit = state.user.role === 'ADMIN' || book.AddedBy === state.user.id;
+                    actionButtons = `
+                        <button class="btn btn-primary" onclick="readOnline('${book.BookID}', '${book.PDFURL}')" style="padding: 8px 12px; font-size:0.85rem;"><i class="fa-solid fa-eye"></i></button>
+                        ${canEdit ? `
+                            <button class="btn btn-outline" onclick="showBookForm('${book.BookID}')" style="padding: 8px 12px; font-size:0.85rem;"><i class="fa-solid fa-pen-to-square"></i></button>
+                            <button class="btn btn-danger" onclick="deleteBookConfirm('${book.BookID}')" style="padding: 8px 12px; font-size:0.85rem;"><i class="fa-solid fa-trash"></i></button>
+                        ` : ''}
+                    `;
+                }
+
+                cardsHTML += `
+                    <div class="glass-panel book-card">
+                        <img src="${cover}" class="book-cover">
+                        <h4 style="margin-bottom:5px; font-size:1rem; text-overflow:ellipsis; white-space:nowrap; overflow:hidden;">${book.Title}</h4>
+                        <p style="font-size:0.8rem; color:#cbd5e1; margin-bottom:5px;">ผู้แต่ง: ${book.Author}</p>
+                        <p style="font-size:0.75rem; color:#94a3b8; margin-bottom:10px;">หมวดหมู่: ${book.Category}</p>
+                        <div class="book-actions">${actionButtons}</div>
+                    </div>
+                `;
+            });
+
+            let catsOptions = '<option value="">กรองจากทุกหมวดหมู่</option>';
+            state.categories.forEach(c => {
+                catsOptions += `<option value="${c.Name}" ${state.filterCategory === c.Name ? 'selected' : ''}>${c.Name}</option>`;
+            });
+
+            container.innerHTML = `
+                <div style="margin-bottom: 25px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:15px;">
+                    <div>
+                        <select class="glass-input" onchange="filterByCategory(this.value)" style="width: auto; margin:0; display:inline-block;">
+                            ${catsOptions}
+                        </select>
+                    </div>
+                    ${state.user.role !== 'STUDENT' ? `
+                        <button class="btn btn-primary" onclick="showBookForm()"><i class="fa-solid fa-square-plus"></i> ลงทะเบียนหนังสือใหม่</button>
+                    ` : ''}
+                </div>
+                <div class="books-grid">${cardsHTML}</div>
+            `;
+        }
+
+        function filterBooks() {
+            state.searchQuery = document.getElementById('libSearch').value;
+            renderBookList(document.getElementById('viewContainer'));
+        }
+
+        function filterByCategory(val) {
+            state.filterCategory = val;
+            renderBookList(document.getElementById('viewContainer'));
+        }
+
+        // ==========================================
+        // 3. BOOK MANAGEMENT FORM
+        // ==========================================
+        function showBookForm(bookId = null) {
+            let book = { BookID: '', ISBN: '', Title: '', Author: '', Publisher: '', Year: '', Category: '', Description: '', CoverURL: '', PDFURL: '' };
+            
+            if (bookId) {
+                book = state.books.find(b => b.BookID === bookId);
+            }
+
+            let catOptions = '';
+            state.categories.forEach(c => {
+                catOptions += `<option value="${c.Name}" ${book.Category === c.Name ? 'selected' : ''}>${c.Name}</option>`;
+            });
+
+            Swal.fire({
+                title: bookId ? 'แก้ไขข้อมูลหนังสือ' : 'ลงทะเบียนหนังสือเล่มใหม่',
+                html: `
+                    <input id="bookISBN" class="glass-input" placeholder="เลข ISBN" value="${book.ISBN}">
+                    <input id="bookTitle" class="glass-input" placeholder="ชื่อหนังสือ (Title)" value="${book.Title}">
+                    <input id="bookAuthor" class="glass-input" placeholder="ผู้เขียน / ผู้แต่ง" value="${book.Author}">
+                    <input id="bookPublisher" class="glass-input" placeholder="สำนักพิมพ์" value="${book.Publisher}">
+                    <input id="bookYear" class="glass-input" placeholder="ปีพิมพ์" value="${book.Year}">
+                    <select id="bookCat" class="glass-input">
+                        ${catOptions}
+                    </select>
+                    <input id="bookCover" class="glass-input" placeholder="Link รูปหน้าปก (.jpg, .png)" value="${book.CoverURL}">
+                    <input id="bookPDF" class="glass-input" placeholder="Link ไฟล์เอกสาร PDF" value="${book.PDFURL}">
+                    <textarea id="bookDesc" class="glass-input" placeholder="รายละเอียดเบื้องต้นของหนังสือ" style="height:100px;">${book.Description}</textarea>
+                `,
+                customClass: { popup: 'glass-swal' },
+                showCancelButton: true,
+                confirmButtonText: 'บันทึกข้อมูล',
+                cancelButtonText: 'ยกเลิก',
+                preConfirm: () => {
+                    return {
+                        BookID: book.BookID,
+                        ISBN: document.getElementById('bookISBN').value,
+                        Title: document.getElementById('bookTitle').value,
+                        Author: document.getElementById('bookAuthor').value,
+                        Publisher: document.getElementById('bookPublisher').value,
+                        Year: document.getElementById('bookYear').value,
+                        Category: document.getElementById('bookCat').value,
+                        CoverURL: document.getElementById('bookCover').value,
+                        PDFURL: document.getElementById('bookPDF').value,
+                        Description: document.getElementById('bookDesc').value
+                    }
+                }
+            }).then((result) => {
+                if(result.isConfirmed) {
+                    saveBook(result.value);
+                }
+            });
+        }
+
+        async function saveBook(book) {
+            Swal.fire({ title: 'กำลังนำเข้าข้อมูลสู่ระบบ...', allowOutsideClick: false, customClass: { popup: 'glass-swal' } });
+            Swal.showLoading();
+
+            const res = await callAPI('saveBook', {
+                requesterRole: state.user.role,
+                requesterId: state.user.id,
+                book: book
+            });
+
+            if (res && res.status === 'success') {
+                Swal.fire({ icon: 'success', title: 'สำเร็จ', text: res.message, customClass: { popup: 'glass-swal' } }).then(() => {
+                    renderAppLayout();
+                });
+            } else {
+                Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: res ? res.message : 'กรุณาลองใหม่อีกครั้ง', customClass: { popup: 'glass-swal' } });
+            }
+        }
+
+        function deleteBookConfirm(id) {
+            Swal.fire({
+                title: 'คุณต้องการลบหนังสือเล่มนี้จริงหรือไม่?',
+                text: "หากลบแล้ว ประวัติการอ่านและข้อมูลเดิมจะไม่สามารถกู้คืนได้",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                confirmButtonText: 'ยืนยันการลบออก',
+                cancelButtonText: 'ยกเลิก',
+                customClass: { popup: 'glass-swal' }
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    const res = await callAPI('deleteBook', {
+                        requesterRole: state.user.role,
+                        requesterId: state.user.id,
+                        bookId: id
+                    });
+                    if (res && res.status === 'success') {
+                        Swal.fire({ icon: 'success', title: 'ลบเรียบร้อย', customClass: { popup: 'glass-swal' } }).then(() => {
+                            renderAppLayout();
+                        });
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // 4. MEMBERS MANAGEMENT (ADMIN ONLY)
+        // ==========================================
+        async function renderMembersView(container) {
+            container.innerHTML = `<div style="text-align:center; padding:50px;"><i class="fa-solid fa-spinner fa-spin fa-3x"></i><p>กำลังดึงข้อมูลสมาชิก...</p></div>`;
+            const res = await callAPI('getMembers', { requesterRole: state.user.role });
+            
+            if (res && res.status === 'success') {
+                let rows = '';
+                res.data.forEach(m => {
+                    if (m.username === 'admin') return; // ซ่อน Admin สูงสุดไว้
+                    let badgeClass = m.status === 'Active' ? 'status-active' : (m.status === 'Pending' ? 'status-pending' : 'status-banned');
+                    rows += `
+                        <tr>
+                            <td>${m.fullName}</td>
+                            <td>${m.role}</td>
+                            <td>${m.position || '-'}</td>
+                            <td>${m.email || '-'}</td>
+                            <td><span class="status-badge ${badgeClass}">${m.status}</span></td>
+                            <td>
+                                ${m.status === 'Pending' ? `
+                                    <button class="btn btn-primary" style="padding: 6px 12px; font-size:0.8rem;" onclick="approveMember('${m.id}')">อนุมัติ</button>
+                                    <button class="btn btn-danger" style="padding: 6px 12px; font-size:0.8rem;" onclick="rejectMember('${m.id}')">ปฏิเสธ</button>
+                                ` : `
+                                    <button class="btn btn-danger" style="padding: 6px 12px; font-size:0.8rem;" onclick="banMember('${m.id}')">แบนระงับสิทธิ์</button>
+                                `}
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                container.innerHTML = `
+                    <div class="glass-panel" style="padding:25px;">
+                        <h3 style="margin-bottom:15px;">รายชื่อผู้ส่งคำขอเข้าใช้งานระบบ</h3>
+                        <div class="member-table-container">
+                            <table class="member-table">
+                                <thead>
+                                    <tr>
+                                        <th>ชื่อ-นามสกุล</th>
+                                        <th>ระดับสิทธิ์</th>
+                                        <th>ชั้นปี/ตำแหน่ง</th>
+                                        <th>ช่องทางติดต่อ</th>
+                                        <th>สถานะ</th>
+                                        <th>การดำเนินงาน</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rows}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        async function approveMember(id) {
+            const res = await callAPI('approveMember', { requesterRole: state.user.role, memberId: id });
+            if (res && res.status === 'success') {
+                Swal.fire({ icon: 'success', title: 'อนุมัติผู้ใช้เรียบร้อย', customClass: { popup: 'glass-swal' } }).then(() => renderAppLayout());
+            }
+        }
+
+        async function rejectMember(id) {
+            const res = await callAPI('rejectMember', { requesterRole: state.user.role, memberId: id });
+            if (res && res.status === 'success') {
+                Swal.fire({ icon: 'success', title: 'ปฏิเสธผู้ใช้เรียบร้อย', customClass: { popup: 'glass-swal' } }).then(() => renderAppLayout());
+            }
+        }
+
+        async function banMember(id) {
+            const res = await callAPI('banMember', { requesterRole: state.user.role, memberId: id });
+            if (res && res.status === 'success') {
+                Swal.fire({ icon: 'success', title: 'ระงับการใช้งานเรียบร้อย', customClass: { popup: 'glass-swal' } }).then(() => renderAppLayout());
+            }
+        }
+
+        // ==========================================
+        // 5. CATEGORIES MODULE
+        // ==========================================
+        async function renderCategoriesView(container) {
+            container.innerHTML = `<div style="text-align:center; padding:50px;"><i class="fa-solid fa-spinner fa-spin fa-3x"></i><p>กำลังเตรียมข้อมูลหมวดหมู่...</p></div>`;
+            const res = await callAPI('getCategories', {});
+            
+            if (res && res.status === 'success') {
+                let rows = '';
+                res.data.forEach(c => {
+                    rows += `
+                        <tr>
+                            <td>${c.CategoryID}</td>
+                            <td>${c.Name}</td>
+                            <td>
+                                <button class="btn btn-outline" style="padding:6px 12px; font-size:0.8rem;" onclick="editCategoryForm('${c.CategoryID}', '${c.Name}')"><i class="fa-solid fa-pen"></i> แก้ไข</button>
+                                ${state.user.role === 'ADMIN' ? `<button class="btn btn-danger" style="padding:6px 12px; font-size:0.8rem;" onclick="deleteCategory('${c.CategoryID}')"><i class="fa-solid fa-trash"></i></button>` : ''}
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                container.innerHTML = `
+                    <div style="margin-bottom:20px;">
+                        <button class="btn btn-primary" onclick="editCategoryForm()"><i class="fa-solid fa-plus"></i> เพิ่มหมวดหมู่ใหม่</button>
+                    </div>
+                    <div class="glass-panel" style="padding:25px;">
+                        <table class="member-table">
+                            <thead>
+                                <tr>
+                                    <th>รหัสหมวดหมู่</th>
+                                    <th>ชื่อหมวดหมู่หนังสือ</th>
+                                    <th>สิทธิ์ดำเนินการ</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                `;
+            }
+        }
+
+        function editCategoryForm(id = null, oldName = '') {
+            Swal.fire({
+                title: id ? 'แก้ไขหมวดหมู่' : 'เพิ่มหมวดหมู่ใหม่',
+                input: 'text',
+                inputValue: oldName,
+                inputPlaceholder: 'กรอกชื่อหมวดหมู่หนังสือของคุณ...',
+                customClass: { popup: 'glass-swal' },
+                showCancelButton: true,
+                confirmButtonText: 'ยืนยันบันทึก',
+                cancelButtonText: 'ยกเลิก'
+            }).then(async (res) => {
+                if (res.isConfirmed && res.value) {
+                    const callRes = await callAPI('saveCategory', {
+                        requesterRole: state.user.role,
+                        category: { CategoryID: id, Name: res.value }
+                    });
+                    if (callRes && callRes.status === 'success') {
+                        Swal.fire({ icon: 'success', title: 'สำเร็จ', text: callRes.message, customClass: { popup: 'glass-swal' } }).then(() => renderAppLayout());
+                    }
+                }
+            });
+        }
+
+        async function deleteCategory(id) {
+            Swal.fire({
+                title: 'ยืนยันการลบหมวดหมู่หรือไม่?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                customClass: { popup: 'glass-swal' }
+            }).then(async (r) => {
+                if (r.isConfirmed) {
+                    const res = await callAPI('deleteCategory', { requesterRole: state.user.role, categoryId: id });
+                    if(res && res.status === 'success') {
+                        Swal.fire({ icon: 'success', title: 'ลบสำเร็จ', customClass: { popup: 'glass-swal' } }).then(() => renderAppLayout());
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // 6. FAVORITES MODULE
+        // ==========================================
+        async function renderFavoritesView(container) {
+            container.innerHTML = `<div style="text-align:center; padding:50px;"><i class="fa-solid fa-spinner fa-spin fa-3x"></i><p>กำลังค้นหารายการเล่มโปรด...</p></div>`;
+            const [booksRes, favsRes] = await Promise.all([
+                callAPI('getBooks', {}),
+                callAPI('getFavorites', { memberId: state.user.id })
+            ]);
+
+            if (booksRes && booksRes.status === 'success' && favsRes) {
+                const list = booksRes.data.filter(b => favsRes.data.includes(b.BookID));
+                
+                let cardsHTML = '';
+                list.forEach(book => {
+                    const cover = book.CoverURL || 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?q=80&w=400';
+                    cardsHTML += `
+                        <div class="glass-panel book-card">
+                            <img src="${cover}" class="book-cover">
+                            <h4 style="margin-bottom:5px;">${book.Title}</h4>
+                            <p style="font-size:0.8rem; color:#cbd5e1; margin-bottom:5px;">ผู้แต่ง: ${book.Author}</p>
+                            <div class="book-actions">
+                                <button class="btn btn-primary" onclick="readOnline('${book.BookID}', '${book.PDFURL}')"><i class="fa-solid fa-book-open"></i> อ่าน</button>
+                                <button class="btn btn-danger" onclick="toggleFav('${book.BookID}')" style="padding: 8px 12px;"><i class="fa-solid fa-heart-crack"></i></button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = list.length === 0 ? `
+                    <div style="text-align:center; padding:50px;">
+                        <i class="fa-solid fa-heart" style="font-size:3rem; opacity:0.3; margin-bottom:15px;"></i>
+                        <p>ไม่มีหนังสือในรายการโปรดในขณะนี้</p>
+                    </div>
+                ` : `<div class="books-grid">${cardsHTML}</div>`;
+            }
+        }
+
+        // ==========================================
+        // UTILS: FAVORITE & READING LOG
+        // ==========================================
+        async function toggleFav(bookId) {
+            const isFav = state.favorites.includes(bookId);
+            const action = isFav ? 'removeFavorite' : 'addFavorite';
+            
+            const res = await callAPI(action, { memberId: state.user.id, bookId: bookId });
+            if (res && res.status === 'success') {
+                Swal.fire({ icon: 'success', title: res.message, timer: 1000, showConfirmButton: false, customClass: { popup: 'glass-swal' } }).then(() => {
+                    renderAppLayout();
+                });
+            }
+        }
+
+        function readOnline(bookId, pdfUrl) {
+            let start = new Date();
+            Swal.fire({
+                title: 'โปรแกรมจำลองการอ่านหนังสือ',
+                html: `
+                    <div style="width:100%; height:60vh; background:#fff; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#333; padding:20px;">
+                        <i class="fa-solid fa-file-pdf" style="font-size:4rem; color:#ef4444; margin-bottom:15px;"></i>
+                        <h4 style="margin-bottom:10px;">ขอบเขตการจำลองการอ่านเอกสาร</h4>
+                        <p style="font-size:0.9rem; text-align:center; color:#555;">ระบบได้ทำการบันทึกประวัติการเริ่มอ่านหนังสือเรียบร้อยแล้ว หากมี PDF URL ระบบจะเชื่อมโยงไปแสดงหน้า E-Book</p>
+                        ${pdfUrl ? `<a href="${pdfUrl}" target="_blank" class="btn btn-primary" style="margin-top:20px;" onclick="logDownloadAction('${bookId}')"><i class="fa-solid fa-cloud-arrow-down"></i> เปิดลิงก์เอกสารจริงภายนอก</a>` : ''}
+                    </div>
+                `,
+                width: '80%',
+                showCloseButton: true,
+                showConfirmButton: false,
+                customClass: { popup: 'glass-swal' }
+            }).then(() => {
+                let end = new Date();
+                let diffSeconds = Math.round((end - start) / 1000);
+                if (diffSeconds > 1) {
+                    callAPI('logReadHistory', { memberId: state.user.id, bookId: bookId, duration: diffSeconds });
+                }
+            });
+        }
+
+        async function logDownloadAction(bookId) {
+            await callAPI('logDownload', { memberId: state.user.id, bookId: bookId });
+        }
+
+        // ==========================================
+        // CALL WEB APP API
+        // ==========================================
+        async function callAPI(action, payload) {
+            if (API_URL.includes("YOUR_SCRIPT_ID")) {
+                return mockAPI(action, payload);
+            }
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action, payload })
+                });
+                return await response.json();
+            } catch (error) {
+                Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: 'ไม่พบการตอบรับจากฐานข้อมูล คาดว่าเซิร์ฟเวอร์ออฟไลน์', customClass: { popup: 'glass-swal' } });
+                console.error("API Fetch Error:", error);
+                return null;
+            }
+        }
+
+        // ==========================================
+        // EVENT HANDLERS
+        // ==========================================
+        async function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+
+            const btn = e.target.querySelector('button');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังตรวจสอบสิทธิ์...';
+            btn.disabled = true;
+
+            const res = await callAPI('login', { username: u, password: p });
+
+            if (res && res.status === 'success') {
+                state.user = res.user;
+                localStorage.setItem('user', JSON.stringify(res.user));
+                
+                Swal.fire({
+                    icon: 'success',
+                    title: 'ตรวจสอบสิทธิ์สำเร็จ',
+                    text: `ยินดีต้อนรับคุณ ${res.user.fullName}`,
+                    customClass: { popup: 'glass-swal' },
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(() => {
+                    render();
+                });
+            } else {
+                Swal.fire({ icon: 'error', title: 'การเข้าสู่ระบบล้มเหลว', text: res ? res.message : 'ไม่สามารถเชื่อมต่อฐานข้อมูลได้', customClass: { popup: 'glass-swal' } });
+                btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ';
+                btn.disabled = false;
+            }
+        }
+
+        async function executeRegister(data) {
+            Swal.fire({ title: 'กำลังบันทึกข้อมูลสมาชิก...', allowOutsideClick: false, customClass: { popup: 'glass-swal' } });
+            Swal.showLoading();
+
+            const res = await callAPI('register', data);
+            if (res && res.status === 'success') {
+                Swal.fire({ icon: 'success', title: 'ลงทะเบียนสิทธิ์แล้ว', text: res.message, customClass: { popup: 'glass-swal' } });
+            } else {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: res ? res.message : 'กรุณากรอกข้อมูลให้ถูกต้องตามที่ระบุ', customClass: { popup: 'glass-swal' } });
+            }
+        }
+
+        function handleLogout() {
+            Swal.fire({
+                title: 'คุณต้องการออกจากระบบหรือไม่?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'ยืนยัน',
+                cancelButtonText: 'ยกเลิก',
+                customClass: { popup: 'glass-swal' }
+            }).then((r) => {
+                if (r.isConfirmed) {
+                    localStorage.removeItem('user');
+                    state.user = null;
+                    render();
+                }
+            });
+        }
+
+        // Mock API สำหรับทดสอบ UI หน้าเว็บเบื้องต้น
+        function mockAPI(action, payload) {
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    if (action === 'login') {
+                        if (payload.username === 'admin' && payload.password === 'Krumoss99') {
+                            resolve({ status: 'success', user: { id: 'U-ADMIN', role: 'ADMIN', username: 'admin', fullName: 'ครูมอส ณัชพล อินทร์คีรี (Admin Mock)' } });
+                        } else {
+                            resolve({ status: 'error', message: 'กรุณากรอกสิทธิ์และเชื่อมหลังบ้านของ Google Apps Script เพื่อเปิดใช้ทุกระบบ' });
+                        }
+                    } else if (action === 'getDashboardData') {
+                        resolve({
+                            status: 'success',
+                            data: {
+                                stats: { totalBooks: 4, totalMembers: 3, totalTeachers: 1, totalStudents: 2, totalReads: 15, totalDownloads: 3 },
+                                chartData: { labels: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.'], reads: [10, 15, 20, 25, 30, 45], downloads: [2, 4, 6, 8, 10, 12] }
+                            }
+                        });
+                    } else if (action === 'getBooks') {
+                        resolve({
+                            status: 'success',
+                            data: [
+                                { BookID: 'B1', ISBN: '978-616-08', Title: 'เรียนรู้เทคโนโลยี AI คีย์เวิร์ดสำคัญ', Author: 'ครูมอส ณัชพล', Category: 'เทคโนโลยีและคอมพิวเตอร์', CoverURL: '', PDFURL: '', AddedBy: 'U-ADMIN' }
+                            ]
+                        });
+                    } else if (action === 'getCategories') {
+                        resolve({ status: 'success', data: [{ CategoryID: 'CAT001', Name: 'เทคโนโลยีและคอมพิวเตอร์' }] });
+                    } else if (action === 'getFavorites') {
+                        resolve({ status: 'success', data: [] });
+                    }
+                }, 400);
+            });
+        }
+
+        render();
+    </script>
+</body>
+</html>
